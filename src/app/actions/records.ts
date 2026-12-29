@@ -77,6 +77,7 @@ export async function deleteRecord(key: EntityKey, id: string): Promise<Result> 
     }
     const { error } = await (await table(e.table)).delete().eq("id", id).eq("agency_id", m.agencyId);
     if (error) throw dbError(error.message);
+    await kick();
     revalidatePath("/", "layout");
     return { ok: true };
   } catch (e) { return fail(e); }

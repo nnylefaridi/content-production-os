@@ -6,7 +6,7 @@ import type { Json } from "./supabase/types";
 export type Secrets = {
   stripe: { apiKey?: string; webhookSecret?: string; account?: string };
   documenso: { url: string; apiKey: string; webhookSecret: string };
-  cal: { webhookSecret: string };
+  cal: { webhookSecret: string; apiKey?: string };
   slack: { botToken: string; inviteUserIds: string[] };
   resend: { apiKey: string };
 };

@@ -21,7 +21,7 @@ const TONES: Record<string, Tone> = {
 export const toneOf = (v: string): Tone => TONES[v] ?? "neutral";
 
 export const EVENTS: Record<string, string> = {
-  "lead.created": "New lead", "contract.viewed": "Contract opened", "client.stage_changed": "Status changed", "client.activated": "Became an active client", "meeting.booked": "Call booked", "meeting.cancelled": "Call cancelled",
+  "lead.created": "New lead", "contract.viewed": "Contract opened", "client.stage_changed": "Status changed", "client.activated": "Became an active client", "meeting.booked": "Call booked", "meeting.cancelled": "Call cancelled", "meeting.deleted": "Call deleted",
   "contract.requested": "Contract prepared", "contract.sent": "Contract sent", "contract.signed": "Contract signed", "contract.declined": "Contract declined", "contract.cancelled": "Contract cancelled",
   "invoice.requested": "Invoice prepared", "invoice.sent": "Invoice sent", "invoice.paid": "Invoice paid", "invoice.overdue": "Invoice is late", "invoice.void": "Invoice voided", "onboarding.submitted": "Onboarding form filled in",
   "content.created": "Post created", "content.in_production": "Post is being made", "content.ready_for_review": "Post sent for approval", "content.changes_requested": "Client asked for changes", "content.approved": "Client approved a post",

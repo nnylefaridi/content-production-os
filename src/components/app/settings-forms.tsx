@@ -65,7 +65,7 @@ export function Integration({ provider, name, what, connected, info, fields = []
     {open && <div className="mt-4 space-y-4 border-t pt-4">{children}
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); const v = values(e.currentTarget); run(() => connect(provider, v), { success: `${name} connected`, then: () => provider !== "cal" && provider !== "documenso" && setOpen(false) }); }}>
         {fields.map(({ secret, ...f }) => <F key={f.name} {...f} type={secret ? "password" : "text"} autoComplete="off" placeholder={f.placeholder ?? (connected && secret ? "Saved. Leave empty to keep it." : undefined)} />)}
-        <div className="flex gap-2">{!(provider === "cal" && connected) && <Button disabled={pending}>{pending ? "Checking" : provider === "cal" ? "Create webhook secret" : "Save and test"}</Button>}{connected && <ActionButton variant="ghost" confirm={`Automations that use ${name} stop working until you connect it again.`} action={() => disconnect(provider)}>Disconnect</ActionButton>}</div></form></div>}
+        <div className="flex gap-2"><Button disabled={pending}>{pending ? "Checking" : provider === "cal" ? (connected ? "Save" : "Create webhook secret") : "Save and test"}</Button>{connected && <ActionButton variant="ghost" confirm={`Automations that use ${name} stop working until you connect it again.`} action={() => disconnect(provider)}>Disconnect</ActionButton>}</div></form></div>}
   </li>;
 }
 
