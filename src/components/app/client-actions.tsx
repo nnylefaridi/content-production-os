@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CURRENCY } from "@/lib/format";
 import { ActionButton, CopyButton, useAction } from "./bits";
 import { useOptions } from "./options";
 
@@ -34,7 +35,7 @@ export function InvoiceDialog({ clientId, variant = "default", control }: { clie
         : <form key={client} className="space-y-4" onSubmit={(e) => { e.preventDefault(); const v = values(e.currentTarget); run(() => createInvoice(client, v.description, v.amount, v.email), { then: (x) => { if (x) setId(x); } }); }}>
           {!clientId && <div className="space-y-1.5"><Label htmlFor="f-client">Client</Label><select id="f-client" required value={client} onChange={(e) => setClient(e.target.value)} className="h-10 w-full rounded-lg border border-input bg-card px-3"><option value="" disabled>Pick a client</option>{data.clients.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>}
           <F name="email" type="email" label="Send to" required defaultValue={c?.billing_email ?? c?.email ?? ""} />
-          <F name="description" label="What is it for?" required placeholder="Extra video shoot" /><F name="amount" label="Amount (USD)" required inputMode="decimal" placeholder="500.00" />
+          <F name="description" label="What is it for?" required placeholder="Extra video shoot" /><F name="amount" label={`Amount (${CURRENCY})`} required inputMode="decimal" placeholder="500.00" />
           <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button><Button disabled={pending}>Send invoice</Button></div></form>}</DialogContent>
     </Dialog>
   );

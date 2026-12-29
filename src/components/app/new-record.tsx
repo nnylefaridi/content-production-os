@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { entity as get, type EntityKey, type Field } from "@/lib/entities";
+import { CURRENCY } from "@/lib/format";
 import { label as plain } from "@/lib/look";
 import { cn } from "@/lib/utils";
 import { useAction, useOpen } from "./bits";
@@ -24,10 +25,10 @@ const FORMS: Partial<Record<EntityKey, Form>> = {
   content: { title: "New post", then: "page", start: { status: "Idea", platforms: [] }, options: { status: ["Idea", "In Production"] }, fields: ["title", "client_id", "status", "platforms", "format", "publish_date", "assignee_id", "description"], names: { title: "Title", status: "Start as", assignee_id: "Who makes it", description: "What it's about" } },
   tasks: { title: "New task", then: "stay", start: { priority: "Medium" }, fields: ["name", "assignee_id", "due_date", "priority", "client_id", "notes"], names: { name: "What needs doing?", assignee_id: "Who does it", due_date: "Due" } },
   posts: { title: "Add a post", text: "For posts that didn't go through your content board.", then: "stay", start: { status: "Published", platform: "Instagram" }, fields: ["name", "client_id", "platform", "status", "publish_date", "url", "impressions", "likes", "comments", "shares"], names: { name: "Title", publish_date: "Date", url: "Link to the post" } },
-  packages: { title: "New package", text: "You can still change the numbers for one client when you send their contract.", then: "stay", fields: ["name", "monthly_retainer_cents", "posts_per_month", "platforms_count", "max_revisions", "description"], names: { name: "Name", monthly_retainer_cents: "Monthly price (USD)", posts_per_month: "Posts a month", max_revisions: "Revisions per post" } },
+  packages: { title: "New package", text: "You can still change the numbers for one client when you send their contract.", then: "stay", fields: ["name", "monthly_retainer_cents", "posts_per_month", "platforms_count", "max_revisions", "description"], names: { name: "Name", monthly_retainer_cents: `Monthly price (${CURRENCY})`, posts_per_month: "Posts a month", max_revisions: "Revisions per post" } },
   sops: { title: "New SOP", text: "Write the steps after this.", then: "panel", fields: ["name", "department", "purpose"], names: { name: "Name", purpose: "What it's for" } },
-  expenses: { title: "Add an expense", text: "You can add the receipt next.", then: "panel", start: { spent_on: "today" }, fields: ["name", "amount_cents", "spent_on", "client_id"], names: { name: "What was it?", amount_cents: "Amount (USD)", client_id: "For a client (optional)" } },
-  subscriptions: { title: "Add a subscription", then: "stay", start: { billing: "months", billing_interval: "1" }, fields: ["name", "cost_cents", "billing", "billing_interval", "renewal_date"], names: { name: "Name", cost_cents: "Cost (USD)", billing: "Paid every", billing_interval: "How many", renewal_date: "Next payment" } },
+  expenses: { title: "Add an expense", text: "You can add the receipt next.", then: "panel", start: { spent_on: "today" }, fields: ["name", "amount_cents", "spent_on", "client_id"], names: { name: "What was it?", amount_cents: `Amount (${CURRENCY})`, client_id: "For a client (optional)" } },
+  subscriptions: { title: "Add a subscription", then: "stay", start: { billing: "months", billing_interval: "1" }, fields: ["name", "cost_cents", "billing", "billing_interval", "renewal_date"], names: { name: "Name", cost_cents: `Cost (${CURRENCY})`, billing: "Paid every", billing_interval: "How many", renewal_date: "Next payment" } },
 };
 const LISTS = { clients: "clients", members: "members", packages: "packages" } as const;
 const box = "w-full rounded-lg border border-input bg-popover px-3 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25", two = (n: number) => String(n).padStart(2, "0");

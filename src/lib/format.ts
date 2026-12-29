@@ -1,5 +1,8 @@
+/** The currency every price, contract and Stripe invoice uses. */
+export const CURRENCY = "CAD";
+/** "$1,500.00 CAD": names the currency, for contracts and emails to clients. */
 export const money = (cents: number | null | undefined) =>
-  cents == null ? "" : (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+  cents == null ? "" : `${(cents / 100).toLocaleString("en-CA", { style: "currency", currency: CURRENCY })} ${CURRENCY}`;
 export const shortMoney = (cents: number) =>
   Math.abs(cents) >= 100_000 ? `$${(cents / 100_000).toFixed(1).replace(/\.0$/, "")}K` : `$${Math.round(cents / 100)}`;
 /** Date-only strings are calendar days: format them in UTC so they never shift. */

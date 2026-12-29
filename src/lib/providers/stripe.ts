@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import { env } from "../env";
-import { firstRecurringDate } from "../format";
+import { CURRENCY, firstRecurringDate } from "../format";
 import { Permanent, getSecret, type Secrets } from "../integrations";
 import { admin, must, type Row } from "../supabase/admin";
 
@@ -39,7 +39,7 @@ export async function sendInvoice(stripe: Stripe, inv: Row<"invoices">, client: 
   let id = inv.stripe_invoice_id;
   if (!id) {
     const draft = await stripe.invoices.create({
-      customer, collection_method: "send_invoice", days_until_due: termsDays, auto_advance: false, currency: "usd", metadata: { invoice_id: inv.id },
+      customer, collection_method: "send_invoice", days_until_due: termsDays, auto_advance: false, currency: CURRENCY.toLowerCase(), metadata: { invoice_id: inv.id },
     }, { idempotencyKey: `invoice_${inv.id}` });
     id = draft.id!;
     must(await admin().from("invoices").update({ stripe_invoice_id: id }).eq("id", inv.id).select("id"));
@@ -47,7 +47,7 @@ export async function sendInvoice(stripe: Stripe, inv: Row<"invoices">, client: 
   let live = await stripe.invoices.retrieve(id);
   if (live.status === "draft") {
     if (!live.lines.data.length)
-      await stripe.invoiceItems.create({ customer, invoice: id, amount: inv.amount_cents, currency: "usd", description: inv.name }, { idempotencyKey: `line_${inv.id}` });
+      await stripe.invoiceItems.create({ customer, invoice: id, amount: inv.amount_cents, currency: CURRENCY.toLowerCase(), description: inv.name }, { idempotencyKey: `line_${inv.id}` });
     live = await stripe.invoices.finalizeInvoice(id, {}, { idempotencyKey: `finalize_${inv.id}` });
   }
   if (live.status === "open") live = await stripe.invoices.sendInvoice(id, {}, { idempotencyKey: `send_${inv.id}` });
@@ -64,7 +64,7 @@ export async function startMonthlyBilling(stripe: Stripe, client: Row<"clients">
     start_date: Math.floor(start.getTime() / 1000), end_behavior: "release", metadata: { client_id: client.id },
     default_settings: { collection_method: "send_invoice", invoice_settings: { days_until_due: termsDays } },
     phases: [{
-      items: [{ quantity: 1, price_data: { currency: "usd", product: product.id, unit_amount: client.monthly_retainer_cents, recurring: { interval: "month" } } }],
+      items: [{ quantity: 1, price_data: { currency: CURRENCY.toLowerCase(), product: product.id, unit_amount: client.monthly_retainer_cents, recurring: { interval: "month" } } }],
       duration: { interval: "month", interval_count: 1 },
     }],
   }, { idempotencyKey: `schedule_${key}` });
