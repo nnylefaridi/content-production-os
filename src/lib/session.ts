@@ -52,7 +52,7 @@ export async function portalAccess(clientId: string) {
   const user = await getUser();
   if (!user || !/^[0-9a-f-]{36}$/i.test(clientId)) return null;
   const db = admin();
-  const { data: client } = await db.from("clients").select("id,name,color,contact_name,email,posts_per_month,agency_id,max_revisions,logo_path,agencies(name,sender_email,logo_path)").eq("id", clientId).maybeSingle();
+  const { data: client } = await db.from("clients").select("id,name,color,contact_name,email,posts_per_month,agency_id,max_revisions,logo_path,agencies(name,sender_email,reply_to,logo_path)").eq("id", clientId).maybeSingle();
   if (!client) return null;
   const { data: cu } = await db.from("client_users").select("email").eq("client_id", clientId).eq("user_id", user.id).maybeSingle();
   if (cu) return { client, email: cu.email, preview: false };

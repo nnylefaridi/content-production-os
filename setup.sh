@@ -41,6 +41,8 @@ SITE_ADDRESS=$site
 OWNER_EMAIL=$owner
 ALLOW_SIGNUP=false
 EMAIL_FROM="Content OS <hello@${domain:-example.com}>"
+# Inbox that receives replies to app emails. Leave empty to omit Reply-To.
+EMAIL_REPLY_TO=${owner}
 $extra
 
 # Keep these private, and back this file up together with the database.

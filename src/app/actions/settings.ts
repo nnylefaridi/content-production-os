@@ -29,9 +29,10 @@ export async function saveAgency(f: Form): Promise<Result> {
     if (!/^[a-z0-9][a-z0-9-]{1,60}$/.test(slug)) throw new Error("The booking address can use lowercase letters, numbers and dashes.");
     if (!Number.isInteger(days) || days < 0 || days > 90) throw new Error("Payment terms must be 0 to 90 days.");
     if (f.sender_email && !isEmail(f.sender_email)) throw new Error("Enter a valid sender email.");
+    if (f.reply_to && !isEmail(f.reply_to)) throw new Error("Enter a valid reply-to email.");
     const cal = (f.cal_link ?? "").trim().replace(/^https?:\/\/(www\.)?cal\.com\//, "").replace(/^\/+/, "");
     if (cal && !/^[\w./-]+$/.test(cal)) throw new Error("Enter your Cal.com link, for example cal.com/you/discovery.");
-    const { error } = await admin().from("agencies").update({ name, slug, payment_terms_days: days, sender_name: f.sender_name?.trim() || null, sender_email: f.sender_email?.trim() || null,
+    const { error } = await admin().from("agencies").update({ name, slug, payment_terms_days: days, sender_name: f.sender_name?.trim() || null, sender_email: f.sender_email?.trim() || null, reply_to: f.reply_to?.trim() || null,
       cal_link: cal || null, contract_template: f.contract_template?.trim() || null }).eq("id", m.agencyId);
     if (error) throw new Error(error.code === "23505" ? "That booking address is taken." : error.message);
     return ok();

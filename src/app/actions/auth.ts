@@ -45,7 +45,7 @@ export async function sendLoginLink(_: FormState, fd: FormData): Promise<FormSta
   const sent = { sent: `If ${email} has access, a login link is on its way.` };
   const db = admin();
   const [m, c] = await Promise.all([
-    db.from("members").select("id").eq("email", email).limit(1), db.from("client_users").select("id,agencies(name),agency_id").eq("email", email).limit(1)]);
+    db.from("members").select("id,agency_id").eq("email", email).limit(1), db.from("client_users").select("id,agencies(name),agency_id").eq("email", email).limit(1)]);
   if ((!m.data?.length && !c.data?.length) || (await tooMany(email))) return sent;
   try {
     // Creating the account proves nothing: access is linked only after the emailed link is used.
@@ -61,7 +61,7 @@ export async function sendLoginLink(_: FormState, fd: FormData): Promise<FormSta
     }
     const url = `${env.appUrl}/auth/confirm?token_hash=${link.data.properties.hashed_token}&type=magiclink&next=${encodeURIComponent(safeNext(fd.get("next")))}`;
     const portal = !m.data?.length ? c.data?.[0] : undefined;
-    await sendMail({ kind: "login", to: email, subject: "Your login link", agencyId: portal?.agency_id, body: LoginEmail({ url, agency: portal?.agencies?.name }) });
+    await sendMail({ kind: "login", to: email, subject: "Your login link", agencyId: m.data?.[0]?.agency_id ?? portal?.agency_id, body: LoginEmail({ url, agency: portal?.agencies?.name }) });
   } catch (e) { console.error("Login email failed:", e instanceof Error ? e.message : e); return { error: "The email could not be sent. Try again in a minute." }; }
   return sent;
 }

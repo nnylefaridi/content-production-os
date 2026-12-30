@@ -49,7 +49,7 @@ You need a server (2 CPU, 4 GB RAM; build needs the memory), Docker, a domain po
 
 ```bash
 ./setup.sh os.youragency.com you@youragency.com
-nano .env          # add RESEND_API_KEY or SMTP_URL, and set EMAIL_FROM to an address on your domain
+nano .env          # add RESEND_API_KEY or SMTP_URL, set EMAIL_FROM to an address on your domain, and set EMAIL_REPLY_TO to the inbox that should receive replies
 docker compose up -d --build
 ```
 

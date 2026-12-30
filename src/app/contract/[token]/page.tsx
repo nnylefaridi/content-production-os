@@ -23,9 +23,9 @@ export const metadata = { title: "Your agreement", referrer: "no-referrer" as co
 export default async function Contract({ params, searchParams }: PageProps<"/contract/[token]">) {
   const { token } = await params, q = await searchParams;
   if (!isViewToken(token)) notFound();
-  const { data: c } = await admin().from("contracts").select("id,client_id,name,status,terms,body,provider,signing_url,signed_at,signer_name,sent_at,created_at,monthly_retainer_cents,agency_id,agencies(name,contract_template,sender_email,logo_path),clients(name,contact_name,email)").eq("view_token", token).maybeSingle();
+  const { data: c } = await admin().from("contracts").select("id,client_id,name,status,terms,body,provider,signing_url,signed_at,signer_name,sent_at,created_at,monthly_retainer_cents,agency_id,agencies(name,contract_template,sender_email,reply_to,logo_path),clients(name,contact_name,email)").eq("view_token", token).maybeSingle();
   if (!c || c.status === "Preparing") notFound();
-  const mine = (await getMember())?.all.some((a) => a.id === c.agency_id), sandbox = c.provider === "sandbox", agency = c.agencies?.name ?? "", t = c.terms as unknown as Terms, who = c.clients?.contact_name, write = c.agencies?.sender_email, logo = await faceUrl(c.agencies?.logo_path);
+  const mine = (await getMember())?.all.some((a) => a.id === c.agency_id), sandbox = c.provider === "sandbox", agency = c.agencies?.name ?? "", t = c.terms as unknown as Terms, who = c.clients?.contact_name, write = c.agencies?.reply_to || c.agencies?.sender_email, logo = await faceUrl(c.agencies?.logo_path);
   const visit = mine ? <p className="bg-brand-soft px-5 py-2 text-center text-[13px]">You&apos;re logged in to {agency}, so this visit isn&apos;t counted. Open the link in a private window to see it as your client does.</p> : <ContractSeen token={token} />;
   if (c.status === "Signed" && !q.read) return <>{visit}<Signed c={c} token={token} agency={agency} logo={logo} name={first(c.signer_name || who, "")} write={write} /></>;
   const text = c.body || contractText(c.agencies?.contract_template, t), open = c.status === "Sent", done = open && q.signed && !sandbox;
