@@ -1,4 +1,5 @@
 import { isoDay } from "../format";
+import { issueDueInstallments } from "../installments";
 import { Permanent } from "../integrations";
 import { admin, must, type Row } from "../supabase/admin";
 import { handlers } from "./handlers";
@@ -43,4 +44,10 @@ export async function processPending() {
 export async function markOverdue() {
   const r = await admin().from("invoices").update({ status: "Overdue" }).eq("status", "Sent").lt("due_on", isoDay());
   if (r.error) throw new Error(r.error.message);
+}
+
+/** Hourly with overdue marking: issue any split invoices whose day has arrived, then the worker sends them. */
+export async function runDailyBilling() {
+  await markOverdue();
+  return issueDueInstallments();
 }

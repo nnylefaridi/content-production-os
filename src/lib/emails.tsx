@@ -64,9 +64,9 @@ export const MeetingEmail = ({ name, what, when, url, agency }: { name?: string 
 export const ReminderEmail = ({ title, text, button, url, agency, pixel }: { title: string; text: string; button: string; url: string; agency: string; pixel?: string }) => (
   <Layout preview={text} title={title} agency={agency}><P>{text}</P><Cta href={url}>{button}</Cta><P>Questions? Just reply to this email.</P><Pixel src={pixel} /></Layout>
 );
-export const ContractEmail = ({ name, agency, monthly, url, pixel }: { name: string; agency: string; monthly: string; url: string; pixel: string }) => (
+export const ContractEmail = ({ name, agency, monthly, dueNow, url, pixel }: { name: string; agency: string; monthly: string; dueNow?: string; url: string; pixel: string }) => (
   <Layout preview="Read it and sign online" title="Your agreement is ready to sign" agency={agency}>
-    <P>Hi {name}, here is your agreement with {agency} for {monthly} a month. Reading and signing takes about two minutes.</P><Cta href={url}>Read and sign</Cta>
+    <P>Hi {name}, here is your agreement with {agency} for {monthly} a month.{dueNow ? ` ${dueNow} is due when you sign.` : ""} Reading and signing takes about two minutes.</P><Cta href={url}>Read and sign</Cta>
     <P>Something not right? Just reply to this email before you sign.</P><Pixel src={pixel} />
   </Layout>
 );

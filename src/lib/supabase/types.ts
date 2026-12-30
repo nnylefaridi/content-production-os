@@ -345,14 +345,14 @@ isOneToOne: false
                   ]
                 },"invoices": {
                   Row: {
-                    "agency_id": string,"amount_cents": number,"client_id": string | null,"contract_id": string | null,"created_at": string,"due_on": string | null,"email": string | null,"hosted_url": string | null,"id": string,"issued_on": string,"kind": string,"name": string,"paid_at": string | null,"pdf_url": string | null,"provider": string | null,"sandbox_token": string | null,"status": string,"stripe_invoice_id": string | null
+                    "agency_id": string,"amount_cents": number,"client_id": string | null,"contract_id": string | null,"created_at": string,"due_on": string | null,"email": string | null,"hosted_url": string | null,"id": string,"installment": number | null,"issued_on": string,"kind": string,"name": string,"paid_at": string | null,"pdf_url": string | null,"period_on": string | null,"provider": string | null,"sandbox_token": string | null,"status": string,"stripe_invoice_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "agency_id": string,"amount_cents"?: number,"client_id"?: string | null,"contract_id"?: string | null,"created_at"?: string,"due_on"?: string | null,"email"?: string | null,"hosted_url"?: string | null,"id"?: string,"issued_on"?: string,"kind"?: string,"name"?: string,"paid_at"?: string | null,"pdf_url"?: string | null,"provider"?: string | null,"sandbox_token"?: string | null,"status"?: string,"stripe_invoice_id"?: string | null
+                    "agency_id": string,"amount_cents"?: number,"client_id"?: string | null,"contract_id"?: string | null,"created_at"?: string,"due_on"?: string | null,"email"?: string | null,"hosted_url"?: string | null,"id"?: string,"installment"?: number | null,"issued_on"?: string,"kind"?: string,"name"?: string,"paid_at"?: string | null,"pdf_url"?: string | null,"period_on"?: string | null,"provider"?: string | null,"sandbox_token"?: string | null,"status"?: string,"stripe_invoice_id"?: string | null
                   }
                   Update: {
-                    "agency_id"?: string,"amount_cents"?: number,"client_id"?: string | null,"contract_id"?: string | null,"created_at"?: string,"due_on"?: string | null,"email"?: string | null,"hosted_url"?: string | null,"id"?: string,"issued_on"?: string,"kind"?: string,"name"?: string,"paid_at"?: string | null,"pdf_url"?: string | null,"provider"?: string | null,"sandbox_token"?: string | null,"status"?: string,"stripe_invoice_id"?: string | null
+                    "agency_id"?: string,"amount_cents"?: number,"client_id"?: string | null,"contract_id"?: string | null,"created_at"?: string,"due_on"?: string | null,"email"?: string | null,"hosted_url"?: string | null,"id"?: string,"installment"?: number | null,"issued_on"?: string,"kind"?: string,"name"?: string,"paid_at"?: string | null,"pdf_url"?: string | null,"period_on"?: string | null,"provider"?: string | null,"sandbox_token"?: string | null,"status"?: string,"stripe_invoice_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -475,14 +475,14 @@ isOneToOne: false
                   ]
                 },"packages": {
                   Row: {
-                    "agency_id": string,"created_at": string,"description": string | null,"id": string,"max_revisions": number,"monthly_retainer_cents": number,"name": string,"platforms_count": number,"posts_per_month": number
+                    "agency_id": string,"created_at": string,"description": string | null,"id": string,"max_revisions": number,"monthly_retainer_cents": number,"name": string,"platforms_count": number,"posts_per_month": number,"remainder_day": number | null,"upfront_percent": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "agency_id": string,"created_at"?: string,"description"?: string | null,"id"?: string,"max_revisions"?: number,"monthly_retainer_cents"?: number,"name"?: string,"platforms_count"?: number,"posts_per_month"?: number
+                    "agency_id": string,"created_at"?: string,"description"?: string | null,"id"?: string,"max_revisions"?: number,"monthly_retainer_cents"?: number,"name"?: string,"platforms_count"?: number,"posts_per_month"?: number,"remainder_day"?: number | null,"upfront_percent"?: number
                   }
                   Update: {
-                    "agency_id"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"max_revisions"?: number,"monthly_retainer_cents"?: number,"name"?: string,"platforms_count"?: number,"posts_per_month"?: number
+                    "agency_id"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"max_revisions"?: number,"monthly_retainer_cents"?: number,"name"?: string,"platforms_count"?: number,"posts_per_month"?: number,"remainder_day"?: number | null,"upfront_percent"?: number
                   }
                   Relationships: [
                     {

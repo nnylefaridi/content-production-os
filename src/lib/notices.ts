@@ -1,3 +1,4 @@
+import { isSplit, payPlan, splitRetainer } from "./billing";
 import { plainMoney } from "./format";
 import { admin, must, type Row } from "./supabase/admin";
 
@@ -17,8 +18,9 @@ export async function noticeFor(e: Row<"events">): Promise<Notice | null> {
     }
     case "contract.viewed": return { title: `${name} opened the contract`, detail: `${who} is reading it for the first time.`, link: page, to: sales };
     case "contract.signed": {
-      const { data: k } = await db.from("contracts").select("signer_name,monthly_retainer_cents").eq("id", id).maybeSingle();
-      return { title: `${name} signed the contract`, detail: `Signed by ${k?.signer_name || who}, ${plainMoney(k?.monthly_retainer_cents)} a month. The first invoice goes out on its own.`, link: page, to: sales };
+      const { data: k } = await db.from("contracts").select("signer_name,monthly_retainer_cents,terms").eq("id", id).maybeSingle();
+      const plan = payPlan(k?.terms), due = splitRetainer(k?.monthly_retainer_cents ?? 0, plan.upfront_percent);
+      return { title: `${name} signed the contract`, detail: `Signed by ${k?.signer_name || who}, ${plainMoney(k?.monthly_retainer_cents)} a month. ${isSplit(plan) ? `The ${plainMoney(due.upfront)} deposit invoice goes out on its own.` : "The first invoice goes out on its own."}`, link: page, to: sales };
     }
     case "contract.declined": {
       const { data: k } = await db.from("contracts").select("decline_reason").eq("id", id).maybeSingle();

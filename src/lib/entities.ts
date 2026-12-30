@@ -56,7 +56,9 @@ export const entities = {
     table: "packages", title: "Packages", one: "package", path: "/packages", name: "name", create: true, remove: true, adminWrite: true,
     fields: [f("name", "Package name", "text", { required: true }), f("monthly_retainer_cents", "Monthly retainer", "money", { required: true }),
       f("posts_per_month", "Posts per month", "number", { required: true }), f("max_revisions", "Max revisions", "number", { required: true }),
-      f("platforms_count", "Platforms", "number", { required: true }), f("description", "Description", "longtext")],
+      f("platforms_count", "Platforms", "number", { required: true }), f("description", "Description", "longtext"),
+      f("upfront_percent", "Due up front (%)", "number", { required: true, min: 1, max: 100, group: "Payment" }),
+      f("remainder_day", "Remainder on day", "number", { min: 1, max: 28, group: "Payment" })],
   },
   contracts: {
     table: "contracts", title: "Contracts", one: "contract", path: "/contracts", name: "name",

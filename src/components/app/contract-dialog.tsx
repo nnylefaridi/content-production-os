@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { payPlan } from "@/lib/billing";
 import { contractText } from "@/lib/contract-text";
 import { plainMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -54,7 +55,8 @@ function Form({ o, client, pick, sent, close }: { close: () => void; o: Options;
   const base = o.packages.find((p) => p.id === f.package_id), money = Math.round(Number(f.monthly_retainer_cents.replace(/[$,\s]/g, "")) * 100) || 0;
   const changed = base && (money !== base.monthly_retainer_cents || Number(f.posts_per_month) !== base.posts_per_month || Number(f.max_revisions) !== base.max_revisions || Number(f.platforms_count) !== base.platforms_count);
   const blank = "________", name = known?.name || f.new_name || blank;
-  const text = contractText(o.agency.template, { agency: o.agency.name, client: name, legal_name: f.legal_name || blank, country: f.country || blank, package: base?.name ?? "Custom", monthly_retainer_cents: money, posts_per_month: Number(f.posts_per_month) || 0, max_revisions: Number(f.max_revisions) || 0, platforms_count: Number(f.platforms_count) || 0, start_date: /^\d{4}-\d{2}-\d{2}$/.test(f.start_date) ? f.start_date : new Date().toISOString().slice(0, 10), billing_day: Number(f.billing_day) || null, payment_terms_days: o.agency.terms }, f.extra);
+  const plan = payPlan(base ?? {});
+  const text = contractText(o.agency.template, { agency: o.agency.name, client: name, legal_name: f.legal_name || blank, country: f.country || blank, package: base?.name ?? "Custom", monthly_retainer_cents: money, posts_per_month: Number(f.posts_per_month) || 0, max_revisions: Number(f.max_revisions) || 0, platforms_count: Number(f.platforms_count) || 0, start_date: /^\d{4}-\d{2}-\d{2}$/.test(f.start_date) ? f.start_date : new Date().toISOString().slice(0, 10), billing_day: Number(f.billing_day) || null, payment_terms_days: o.agency.terms, upfront_percent: plan.upfront_percent, remainder_day: plan.remainder_day }, f.extra);
   return (
     <form className="flex min-h-0 flex-col gap-5 overflow-y-auto lg:overflow-hidden" onInvalidCapture={() => setMore(true)} onSubmit={(e) => { e.preventDefault(); run(() => sendContract(f), { then: (id) => { if (id) sent(id, name); } }); }}>
       <div className="grid gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-[4fr_5fr]">
