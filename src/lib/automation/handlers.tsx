@@ -8,6 +8,7 @@ import { isoDay, money, slugify } from "../format";
 import { Permanent, getSecret, secretOrSandbox } from "../integrations";
 import { sendMail } from "../mail";
 import { noticeFor } from "../notices";
+import { cancelBooking } from "../providers/cal";
 import { createEnvelope, distribute, getEnvelope } from "../providers/documenso";
 import { createChannel, invite, say } from "../providers/slack";
 import { sendInvoice, startMonthlyBilling, stopMonthlyBilling, stripeFor } from "../providers/stripe";
@@ -33,6 +34,23 @@ const portalUrl = (clientId: string) => `${env.appUrl}/portal/${clientId}`;
 
 export const handlers: Handler[] = [
   // ── Sales ──────────────────────────────────────────────
+  {
+    // Cal.com is what puts booked calls on Google Calendar. Cancelling the booking removes that event.
+    // The CRM change has already been saved; a Cal.com failure is retried and logged, and never undoes it.
+    name: "Cancel the Cal.com booking", on: ["meeting.cancelled", "meeting.deleted"],
+    async run(e) {
+      const record = (e.payload as { record?: { cal_uid?: string | null } } | null)?.record;
+      let uid = record?.cal_uid ?? null;
+      if (!uid && e.entity_id && e.type === "meeting.cancelled") {
+        const { data } = await admin().from("meetings").select("cal_uid").eq("id", e.entity_id).maybeSingle();
+        uid = data?.cal_uid ?? null;
+      }
+      if (!uid) return "Skipped: this call was not booked through Cal.com";
+      const secret = await getSecret(e.agency_id, "cal");
+      if (!secret?.apiKey) return "Skipped: add a Cal.com API key in Settings to remove it from Cal.com and Google Calendar";
+      return cancelBooking(secret.apiKey, uid);
+    },
+  },
   {
     name: "Send contract for signature", on: ["contract.requested"],
     async run(e) {

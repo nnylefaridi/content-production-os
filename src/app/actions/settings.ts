@@ -8,6 +8,7 @@ import { env } from "@/lib/env";
 import { getSecret, saveSecret, type Provider } from "@/lib/integrations";
 import { kick } from "@/lib/automation/kick";
 import { sendMail } from "@/lib/mail";
+import { testCalKey } from "@/lib/providers/cal";
 import { testDocumenso } from "@/lib/providers/documenso";
 import { slack } from "@/lib/providers/slack";
 import { stripeFor } from "@/lib/providers/stripe";
@@ -68,7 +69,10 @@ export async function connect(provider: Provider, f: Form): Promise<Result<strin
     } else if (provider === "cal") {
       const old = await getSecret(m.agencyId, "cal");
       const webhookSecret = old?.webhookSecret ?? token();
-      await saveSecret(m.agencyId, "cal", { webhookSecret }, { webhookSecret });
+      const apiKey = v("apiKey") || old?.apiKey;
+      if (apiKey && !apiKey.startsWith("cal_")) throw new Error("Paste a Cal.com API key (cal_…).");
+      if (apiKey) await testCalKey(apiKey);
+      await saveSecret(m.agencyId, "cal", { webhookSecret, ...(apiKey ? { apiKey } : {}) }, { webhookSecret, ...(apiKey ? { hint: apiKey.slice(-4) } : {}) });
     } else if (provider === "slack") {
       const old = await getSecret(m.agencyId, "slack");
       const botToken = v("botToken") || old?.botToken || "";

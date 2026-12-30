@@ -12,7 +12,7 @@ export const CONTENT_STATUSES = ["Idea", "In Production", "Revisions", "Ready fo
 export const PLATFORMS = ["Instagram", "TikTok", "LinkedIn", "YouTube", "Facebook", "X"] as const;
 export const FORMATS = ["Reel", "Carousel", "Static Post", "Story", "Video", "Article"] as const;
 export const SOURCES = ["Google", "Instagram", "LinkedIn", "YouTube", "Referral", "Other"] as const;
-export const EVENT_TYPES = ["lead.created", "client.stage_changed", "client.activated", "meeting.booked", "meeting.cancelled", "contract.requested", "contract.sent", "contract.viewed",
+export const EVENT_TYPES = ["lead.created", "client.stage_changed", "client.activated", "meeting.booked", "meeting.cancelled", "meeting.deleted", "contract.requested", "contract.sent", "contract.viewed",
   "contract.signed", "contract.declined", "contract.cancelled", "invoice.requested", "invoice.sent", "invoice.paid", "invoice.overdue", "invoice.void", "onboarding.submitted", "content.created",
   "content.in_production", "content.ready_for_review", "content.changes_requested", "content.approved", "content.scheduled", "content.published", "content.declined"] as const;
 
