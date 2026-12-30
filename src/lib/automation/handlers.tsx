@@ -1,3 +1,5 @@
+import { installmentName, isSplit, payPlan, periodOn, splitRetainer } from "../billing";
+import { issueDueInstallments } from "../installments";
 import { contractPdf } from "../contract";
 import { contractText, type Terms } from "../contract-text";
 import { contractLink, openPixel } from "../contract-track";
@@ -60,8 +62,9 @@ export const handlers: Handler[] = [
         signing_url = contractLink(c.view_token); // signed on our own page
         extra = { provider: "sandbox" };
       }
+      const plan = payPlan(c.terms), due = splitRetainer(c.monthly_retainer_cents, plan.upfront_percent);
       await sendMail({ agencyId: agency.id, clientId: client.id, kind: "contract", to: client.email, dedupeKey: `contract_${c.id}`, subject: `Your agreement with ${agency.name}`,
-        body: <ContractEmail name={client.contact_name?.split(" ")[0] || client.name} agency={agency.name} monthly={money(c.monthly_retainer_cents)} url={contractLink(c.view_token)} pixel={openPixel(c.view_token)} /> });
+        body: <ContractEmail name={client.contact_name?.split(" ")[0] || client.name} agency={agency.name} monthly={money(c.monthly_retainer_cents)} dueNow={isSplit(plan) ? money(due.upfront) : undefined} url={contractLink(c.view_token)} pixel={openPixel(c.view_token)} /> });
       must(await db.from("contracts").update({ ...extra, signing_url, status: "Sent", sent_at: now(), sent_to: client.email }).eq("id", c.id).eq("status", "Preparing").select("id"));
       return provider ? `Emailed to ${client.email}, signed with Documenso` : `Emailed to ${client.email}. Simulated: signing page created`;
     },
@@ -79,13 +82,18 @@ export const handlers: Handler[] = [
     async run(e) {
       const c = await get.contract(e.entity_id);
       const client = await get.client(c.client_id);
+      const plan = payPlan(c.terms), split = isSplit(plan), amounts = splitRetainer(c.monthly_retainer_cents, plan.upfront_percent);
+      const pkg = (c.terms as Terms | null)?.package || client.legal_name || client.name;
+      const signedOn = (c.signed_at ?? new Date().toISOString()).slice(0, 10);
       const r = await admin().from("invoices").insert({
-        agency_id: c.agency_id, client_id: c.client_id, contract_id: c.id, kind: "first", amount_cents: c.monthly_retainer_cents,
-        name: `First month · ${client.legal_name || client.name}`, email: client.billing_email || client.email,
+        agency_id: c.agency_id, client_id: c.client_id, contract_id: c.id, kind: "first", amount_cents: amounts.upfront,
+        name: split ? installmentName(pkg, 1, 1, 2) : `First month · ${client.legal_name || client.name}`, email: client.billing_email || client.email,
+        installment: split ? 1 : null, period_on: split ? periodOn(signedOn) : null,
       });
       if (r.error?.code === "23505") return "Already created";
       if (r.error) throw new Error(r.error.message);
-      return money(c.monthly_retainer_cents);
+      if (split) await issueDueInstallments();
+      return money(amounts.upfront);
     },
   },
 
@@ -102,7 +110,7 @@ export const handlers: Handler[] = [
       let set: Partial<Row<"invoices">>;
       if (secret) {
         const s = await sendInvoice(stripeFor(secret), inv, client, agency.payment_terms_days);
-        set = { provider: "stripe", hosted_url: s.hosted_invoice_url, pdf_url: s.invoice_pdf, name: `${s.number} · ${client.legal_name || client.name}` };
+        set = { provider: "stripe", hosted_url: s.hosted_invoice_url, pdf_url: s.invoice_pdf, name: inv.installment ? `${s.number} · ${inv.name}` : `${s.number} · ${client.legal_name || client.name}` };
       } else {
         const t = inv.sandbox_token ?? token();
         set = { provider: "sandbox", sandbox_token: t, hosted_url: `${env.appUrl}/sandbox/pay/${t}` };
@@ -167,6 +175,8 @@ export const handlers: Handler[] = [
   }),
   ...firstPayment("Start monthly billing", async (e, inv, client) => {
     if (client.stripe_schedule_id) return "Already started";
+    const { data: signed } = await admin().from("contracts").select("terms").eq("client_id", client.id).eq("status", "Signed").order("signed_at", { ascending: false }).limit(1).maybeSingle();
+    if (isSplit(payPlan(signed?.terms))) return "Split installments are issued by the worker, not a Stripe subscription";
     if (inv.provider !== "stripe") return "Skipped: this invoice wasn't paid through Stripe";
     const secret = await getSecret(client.agency_id, "stripe");
     if (!secret) throw new Permanent("Stripe isn't connected.");

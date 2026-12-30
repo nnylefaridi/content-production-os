@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { kick } from "@/lib/automation/kick";
+import { payPlan } from "@/lib/billing";
 import { contractText, type Terms } from "@/lib/contract-text";
 import { entity, parseField } from "@/lib/entities";
 import { env } from "@/lib/env";
@@ -28,7 +29,9 @@ export async function sendContract(form: ContractForm): Promise<Result<string>> 
     const email = read<string>("email");
     const patch = { email, contact_name: read<string | null>("contact_name", false), package_id: read<string | null>("package_id", false), monthly_retainer_cents: read<number>("monthly_retainer_cents"), posts_per_month: read<number>("posts_per_month"), max_revisions: read<number>("max_revisions"), platforms_count: read<number>("platforms_count"),
       legal_name: read<string>("legal_name"), billing_email: read<string | null>("billing_email", false) ?? email, country: read<string>("country"), start_date: read<string>("start_date"), billing_day: read<number | null>("billing_day", false) };
-    const extra = (form.extra ?? "").trim().slice(0, 5000), pkg = patch.package_id ? must(await db.from("packages").select("name").eq("agency_id", m.agencyId).eq("id", patch.package_id).single()).name : "Custom";
+    const extra = (form.extra ?? "").trim().slice(0, 5000);
+    const pack = patch.package_id ? must(await db.from("packages").select("name,upfront_percent,remainder_day").eq("agency_id", m.agencyId).eq("id", patch.package_id).single()) : null;
+    const pkg = pack?.name ?? "Custom", plan = payPlan(pack ?? {});
     const agency = must(await db.from("agencies").select("*").eq("id", m.agencyId).single());
     let id = form.client, name: string;
     if (id === "new") {
@@ -41,7 +44,8 @@ export async function sendContract(form: ContractForm): Promise<Result<string>> 
       must(await db.from("clients").update(patch).eq("agency_id", m.agencyId).eq("id", id).select("id"));
     }
     const terms: Terms = { agency: agency.name, client: name, legal_name: patch.legal_name, country: patch.country, package: pkg, monthly_retainer_cents: patch.monthly_retainer_cents,
-      posts_per_month: patch.posts_per_month, max_revisions: patch.max_revisions, platforms_count: patch.platforms_count, start_date: patch.start_date, billing_day: patch.billing_day, payment_terms_days: agency.payment_terms_days };
+      posts_per_month: patch.posts_per_month, max_revisions: patch.max_revisions, platforms_count: patch.platforms_count, start_date: patch.start_date, billing_day: patch.billing_day, payment_terms_days: agency.payment_terms_days,
+      upfront_percent: plan.upfront_percent, remainder_day: plan.remainder_day };
     const { data, error } = await db.from("contracts").insert({ agency_id: m.agencyId, client_id: id, name: `Retainer Agreement - ${name}`, monthly_retainer_cents: terms.monthly_retainer_cents, terms, body: contractText(agency.contract_template, terms, extra) }).select("id").single();
     if (error?.code === "23505") throw new Error("A contract is already open for this client. Cancel it before sending a new one.");
     if (error) throw new Error(error.message);

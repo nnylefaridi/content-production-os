@@ -27,6 +27,13 @@ export async function updateField(key: EntityKey, id: string, fieldKey: string, 
     if (!field || field.readonly) throw new Error("This field can't be edited.");
     const parsed = parseField(field, value);
     let patch: Record<string, unknown> = { [fieldKey]: parsed };
+    if (key === "packages" && (fieldKey === "upfront_percent" || fieldKey === "remainder_day")) {
+      const { data: cur } = await (await userDb()).from("packages").select("upfront_percent,remainder_day").eq("id", id).single();
+      const pct = fieldKey === "upfront_percent" ? Number(parsed) : (cur?.upfront_percent ?? 100);
+      const day = fieldKey === "remainder_day" ? (parsed as number | null) : (cur?.remainder_day ?? null);
+      if (pct < 100 && !day) throw new Error("Set the day of the month for the remainder.");
+      if (pct >= 100) patch = { ...patch, remainder_day: null };
+    }
     if (key === "clients" && fieldKey === "package_id" && parsed) {
       const { data: p } = await (await userDb()).from("packages").select("*").eq("id", parsed as string).single();
       if (!p) throw new Error("Unknown package.");
@@ -50,6 +57,11 @@ export async function createRecord(key: EntityKey, defaults: Record<string, unkn
     for (const [k, v] of Object.entries(defaults)) {
       const field = e.fields.find((x) => x.key === k && !x.readonly);
       if (field) row[k] = parseField(field, v);
+    }
+    if (key === "packages") {
+      const pct = Number(row.upfront_percent ?? 100), day = row.remainder_day as number | null | undefined;
+      if (pct < 100 && !day) throw new Error("Set the day of the month for the remainder.");
+      if (pct >= 100) row.remainder_day = null;
     }
     const { data, error } = await (await table(e.table)).insert(row as never).select("id").single();
     if (error) throw dbError(error.message);

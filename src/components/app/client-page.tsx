@@ -5,6 +5,7 @@ import { loadTrack } from "@/lib/contract-track";
 import { list, lookups } from "@/lib/data";
 import { env } from "@/lib/env";
 import { browserConfig, signedUrls } from "@/lib/files";
+import { isSplit, payPlan, splitRetainer } from "@/lib/billing";
 import { addDays, ago, count, dueBy, dueIn, invoiceNo, isoDay, lastMonths, monthName, plainMoney, shortDay } from "@/lib/format";
 import { eventName, label } from "@/lib/look";
 import { posters } from "@/lib/media";
@@ -96,22 +97,29 @@ async function Work({ row, lk }: P): Parts {
 }
 
 /** When the monthly invoice goes out next. */
-function nextBill(row: Rec) {
+function nextBill(row: Rec, remainderDay?: number | null) {
   if (row.stage !== "Closed - Active Client" || !row.monthly_retainer_cents || !row.invoice_paid_at) return null;
-  const d = new Date(), on = (row.billing_day as number) ?? Math.min(28, new Date(String(row.invoice_paid_at)).getUTCDate());
-  return isoDay(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + (on <= d.getUTCDate() ? 1 : 0), on)));
+  const d = new Date(), today = d.getUTCDate();
+  if (remainderDay) {
+    const on = today < remainderDay ? remainderDay : ((row.billing_day as number) ?? 1);
+    const monthAdd = today < remainderDay ? 0 : 1;
+    return isoDay(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + monthAdd, on)));
+  }
+  const on = (row.billing_day as number) ?? Math.min(28, new Date(String(row.invoice_paid_at)).getUTCDate());
+  return isoDay(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + (on <= today ? 1 : 0), on)));
 }
 async function Money({ row, m, lk }: P): Parts {
   const [contracts, invoices, costs] = await Promise.all([list("contracts", mine(row.id, "created_at")), m.isAdmin ? list("invoices", mine(row.id, "issued_on")) : [], m.isAdmin ? list("expenses", mine(row.id, "spent_on")) : []]), sum = (l: Rec[]) => l.reduce((a, r) => a + (r.amount_cents as number), 0);
-  const k = contracts.find((c) => c.status !== "Cancelled") ?? contracts[0], open = contracts.find((c) => ["Preparing", "Sent"].includes(c.status as string)), terms = (k?.terms ?? {}) as Record<string, string | number>, paid = invoices.filter((i) => i.status === "Paid"), owed = invoices.filter((i) => ["Sent", "Overdue"].includes(i.status as string)), late = owed.filter((i) => i.status === "Overdue").length, next = nextBill(row);
-  const table = <>{m.isAdmin && <Stats three><Stat label="Paid so far" value={plainMoney(sum(paid))} sub={[count(paid.length, "invoice"), costs.length && `${plainMoney(sum(costs))} in costs`].filter(Boolean).join(", ")} /><Stat label="Owed now" value={plainMoney(sum(owed))} sub={late ? `${count(late, "invoice")} late` : "nothing late"} /><Stat label="Next invoice" value={next ? plainMoney(row.monthly_retainer_cents as number) : "None planned"} sub={next ? `goes out ${shortDay(next)}` : "Starts after the first payment"} /></Stats>}
+  const k = contracts.find((c) => c.status !== "Cancelled") ?? contracts[0], open = contracts.find((c) => ["Preparing", "Sent"].includes(c.status as string)), terms = (k?.terms ?? {}) as Record<string, string | number>, paid = invoices.filter((i) => i.status === "Paid"), owed = invoices.filter((i) => ["Sent", "Overdue"].includes(i.status as string)), late = owed.filter((i) => i.status === "Overdue").length, plan = payPlan(k?.terms), next = nextBill(row, isSplit(plan) ? plan.remainder_day : null), nextAmount = isSplit(plan) ? splitRetainer(row.monthly_retainer_cents as number, plan.upfront_percent) : null;
+  const nextValue = next ? plainMoney(nextAmount ? (Number(next.slice(8, 10)) === plan.remainder_day ? nextAmount.remainder : nextAmount.upfront) : (row.monthly_retainer_cents as number)) : "None planned";
+  const table = <>{m.isAdmin && <Stats three><Stat label="Paid so far" value={plainMoney(sum(paid))} sub={[count(paid.length, "invoice"), costs.length && `${plainMoney(sum(costs))} in costs`].filter(Boolean).join(", ")} /><Stat label="Owed now" value={plainMoney(sum(owed))} sub={late ? `${count(late, "invoice")} late` : "nothing late"} /><Stat label="Next invoice" value={nextValue} sub={next ? `goes out ${shortDay(next)}` : "Starts after the first payment"} /></Stats>}
   </>, side = <>
       <Section title={open ? "Waiting for a signature" : terms.package ? `${terms.package} contract` : k ? "Contract" : "No contract yet"} action={k && !open && <Pill>{String(k.status)}</Pill>}>{open ? <ContractTracker key={open.id} id={open.id} initial={await loadTrack(m.agencyId, open.id)} isAdmin={m.isAdmin} brief /> : k ? <Facts><Fact label="Monthly">{plainMoney(k.monthly_retainer_cents as number)}</Fact><Fact label="Posts">{terms.posts_per_month ? `${terms.posts_per_month} a month` : null}</Fact><Fact label="Revisions">{terms.max_revisions != null ? `${terms.max_revisions} per post` : null}</Fact><Fact label="Signed">{k.signed_at ? `${shortDay(String(k.signed_at))}${k.signer_name ? `, by ${k.signer_name}` : ""}` : null}</Fact></Facts> : <Empty>Send one to agree on the package and price.</Empty>}
         <div className="mt-4 flex flex-wrap gap-2">{k && <Button variant="outline" asChild><Link href={`/contracts?open=${k.id}`}>View contract</Link></Button>}{m.isAdmin && !open && <SendContractButton clientId={row.id} variant={k ? "ghost" : "default"} label={contracts.some((c) => c.status === "Signed") ? "Send new contract" : "Send contract"} />}</div></Section>
       <Section title="Package"><Fields entity="clients" row={row} lookups={lk} w={92} keys={["package_id", "monthly_retainer_cents", "posts_per_month", "max_revisions", "platforms_count"]} names={{ monthly_retainer_cents: "Monthly", posts_per_month: "Posts", max_revisions: "Revisions", platforms_count: "Platforms" }} /></Section>
       <Section title="Billing"><Fields entity="clients" row={row} w={92} keys={["legal_name", "billing_email", "country", "start_date", "billing_day", ...(row.stripe_customer_id ? ["stripe_customer_id", "stripe_schedule_id"] : [])]} names={{ legal_name: "Legal name", billing_email: "Email", start_date: "Started", stripe_customer_id: "Stripe", stripe_schedule_id: "Schedule" }} /></Section>
       {m.isAdmin && !contracts.length && !invoices.length && <DeleteButton entity="clients" id={row.id} name={String(row.name)} back="/clients" />}</>;
-  return { side, main: <>{table}{m.isAdmin ? <Group title="Invoices" count={invoices.length}>{invoices.length ? <Table label="Invoices" cols={[{ label: "Invoice" }, { label: "Date" }, { label: "Status" }, { label: "Amount", right: true }, { label: "", right: true }]} rows={invoices.map((i) => { const [text, tone] = sayInvoice(i), href = `/invoices?open=${i.id}`; return { key: i.id, cells: [<Link key="n" href={href} className="font-medium underline-offset-4 hover:underline">{invoiceNo(i.name)}</Link>, <span key="d" className="whitespace-nowrap">{shortDay(i.issued_on as string)}</span>, <Pill key="s" tone={tone}>{text}</Pill>, <span key="a" className="text-foreground tabular-nums">{plainMoney(i.amount_cents as number)}</span>, <Button key="v" variant="ghost" asChild><Link href={href} aria-label={`View ${i.name}`}>View</Link></Button>] }; })} /> : <Blank icon={Wallet} title="No invoices yet" action={<InvoiceDialog clientId={row.id} variant="outline" />}>The first one goes out by itself when the contract is signed.</Blank>}</Group> : <Blank>Only admins see invoices.</Blank>}</> };
+  return { side, main: <>{table}{m.isAdmin ? <Group title="Invoices" count={invoices.length}>{invoices.length ? <Table label="Invoices" cols={[{ label: "Invoice" }, { label: "Date" }, { label: "Status" }, { label: "Amount", right: true }, { label: "", right: true }]} rows={invoices.map((i) => { const [text, tone] = sayInvoice(i), href = `/invoices?open=${i.id}`; return { key: i.id, cells: [<Link key="n" href={href} className="font-medium underline-offset-4 hover:underline">{String(i.name).includes("of 2") ? String(i.name).split(" · ").pop() : invoiceNo(i.name)}</Link>, <span key="d" className="whitespace-nowrap">{shortDay(i.issued_on as string)}</span>, <Pill key="s" tone={tone}>{text}</Pill>, <span key="a" className="text-foreground tabular-nums">{plainMoney(i.amount_cents as number)}</span>, <Button key="v" variant="ghost" asChild><Link href={href} aria-label={`View ${i.name}`}>View</Link></Button>] }; })} /> : <Blank icon={Wallet} title="No invoices yet" action={<InvoiceDialog clientId={row.id} variant="outline" />}>The first one goes out by itself when the contract is signed.</Blank>}</Group> : <Blank>Only admins see invoices.</Blank>}</> };
 }
 
 async function Brand({ row, lk }: P): Parts {
