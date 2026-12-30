@@ -25,7 +25,7 @@ export default async function Settings({ searchParams }: { searchParams: Search 
   return (
     <PageShell title="Settings" area="settings" pad="narrow" current={view === "general" ? "/settings" : `/settings?view=${view}`} actions={view === "general" && <Button form="agency">Save changes</Button>}>
       {error && <p role="alert" className="rounded-xl bg-bad-soft px-4 py-3 text-bad">{String(error)}</p>}
-      {view === "general" && <AgencyForm key={a.slug} logo={<FacePicker config={browserConfig()} what="agency" id={a.id} name={a.name} agencyId={a.id} has={!!a.logo_path}><Logo name={a.name} size={40} /></FacePicker>} bookingBase={`${env.appUrl}/book`} template={DEFAULT_TEMPLATE} a={{ name: a.name, slug: a.slug, cal_link: a.cal_link && `cal.com/${a.cal_link}`, payment_terms_days: a.payment_terms_days, sender_name: a.sender_name, sender_email: a.sender_email, contract_template: a.contract_template }} />}
+      {view === "general" && <AgencyForm key={a.slug} logo={<FacePicker config={browserConfig()} what="agency" id={a.id} name={a.name} agencyId={a.id} has={!!a.logo_path}><Logo name={a.name} size={40} /></FacePicker>} bookingBase={`${env.appUrl}/book`} template={DEFAULT_TEMPLATE} a={{ name: a.name, slug: a.slug, cal_link: a.cal_link && `cal.com/${a.cal_link}`, payment_terms_days: a.payment_terms_days, sender_name: a.sender_name, sender_email: a.sender_email, reply_to: a.reply_to, contract_template: a.contract_template }} />}
       {view === "integrations" && <Integrations agencyId={a.id} token={a.webhook_token} />}
       {view === "webhooks" && <Webhooks agencyId={a.id} />}
       {view === "automations" && <Automations agencyId={a.id} />}

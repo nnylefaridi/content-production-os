@@ -13,6 +13,7 @@ export const env = {
   get serviceKey() { return required("SUPABASE_SERVICE_ROLE_KEY"); },
   get encryptionKey() { return required("ENCRYPTION_KEY"); },
   get emailFrom() { return process.env.EMAIL_FROM || "Content OS <hello@example.com>"; },
+  get emailReplyTo() { return (process.env.EMAIL_REPLY_TO ?? "").trim(); },
   get allowSignup() { return process.env.ALLOW_SIGNUP === "true"; },
   /** On a one-agency server, the only address that can create the workspace. */
   get ownerEmail() { return (process.env.OWNER_EMAIL ?? "").trim().toLowerCase(); },

@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "agencies": {
                   Row: {
-                    "automations_paused": boolean,"cal_link": string | null,"contract_template": string | null,"created_at": string,"id": string,"logo_path": string | null,"name": string,"payment_terms_days": number,"sender_email": string | null,"sender_name": string | null,"slug": string,"webhook_token": string,"welcome_message": string | null
+                    "automations_paused": boolean,"cal_link": string | null,"contract_template": string | null,"created_at": string,"id": string,"logo_path": string | null,"name": string,"payment_terms_days": number,"reply_to": string | null,"sender_email": string | null,"sender_name": string | null,"slug": string,"webhook_token": string,"welcome_message": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "automations_paused"?: boolean,"cal_link"?: string | null,"contract_template"?: string | null,"created_at"?: string,"id"?: string,"logo_path"?: string | null,"name": string,"payment_terms_days"?: number,"sender_email"?: string | null,"sender_name"?: string | null,"slug": string,"webhook_token"?: string,"welcome_message"?: string | null
+                    "automations_paused"?: boolean,"cal_link"?: string | null,"contract_template"?: string | null,"created_at"?: string,"id"?: string,"logo_path"?: string | null,"name": string,"payment_terms_days"?: number,"reply_to"?: string | null,"sender_email"?: string | null,"sender_name"?: string | null,"slug": string,"webhook_token"?: string,"welcome_message"?: string | null
                   }
                   Update: {
-                    "automations_paused"?: boolean,"cal_link"?: string | null,"contract_template"?: string | null,"created_at"?: string,"id"?: string,"logo_path"?: string | null,"name"?: string,"payment_terms_days"?: number,"sender_email"?: string | null,"sender_name"?: string | null,"slug"?: string,"webhook_token"?: string,"welcome_message"?: string | null
+                    "automations_paused"?: boolean,"cal_link"?: string | null,"contract_template"?: string | null,"created_at"?: string,"id"?: string,"logo_path"?: string | null,"name"?: string,"payment_terms_days"?: number,"reply_to"?: string | null,"sender_email"?: string | null,"sender_name"?: string | null,"slug"?: string,"webhook_token"?: string,"welcome_message"?: string | null
                   }
                   Relationships: [
                     
